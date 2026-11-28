@@ -173,3 +173,24 @@ Methodology: Direct `curl` calls against Horizon mainnet, GitHub, domain `/.well
 
 **Verdict:** Could not verify (HTTP 403 Forbidden).
 
+---
+
+## 9. Follow-Up Horizon & Subdomain Audit (2026-11-28)
+
+**Date checked:** 2026-11-28  
+**Methodology:** Queried Horizon mainnet `/assets` across `NGN`, `NGNC`, `NGNT`, `cNGN`, `CNGN`, and `NGNX`, and probed `/.well-known/stellar.toml` on additional issuers and alternate subdomains.
+
+- **Re-verified active mainnet anchors** (via `node scripts/verify-anchors.mjs`):
+  - `ngnc.online` (`NGNC`, 6,543 accounts): **PASS** (`stellar.toml`, SEP-10, SEP-24 `/info` reachable)
+  - `cowrie.exchange` (`NGNT`, 8,602 accounts): **PASS** (`stellar.toml`, SEP-6 `/info`, SEP-10, SEP-12 reachable)
+- **Additional NGNX issuers discovered on Horizon mainnet**:
+  - `kubitx.com` (`NGNX`, issuer `GACA3OWPK26L4SOPKFDSIG2UYCLOYBH32WI3NMEIE6RZ5LRHJMG72ANT`, 2,627 accounts): `https://kubitx.com/.well-known/stellar.toml` unreachable (`fetch failed`).
+  - `sendwise.org` (`NGNX`, issuer `GANDGDF7ZHF7RVXMI53PUSCMVWEFANGTZ4RLEH2DGPDFI5BGWYOLAXRR`, 487 accounts): `https://sendwise.org/.well-known/stellar.toml` unreachable (`fetch failed`).
+- **Alternate subdomain probes for unverified candidates**:
+  - `anchor.yellowcard.io` (`fetch failed`), `api.yellowcard.io` (HTTP 403, no TOML)
+  - `anchor.paychant.com` (`fetch failed`), `api.paychant.com` (HTTP 404, no TOML)
+  - `anchor.busha.co` (`fetch failed`)
+  - `stellar.blindpay.com` (`fetch failed`)
+
+**Verdict:** `ngnc.online` (`NGNC`) and `cowrie.exchange` (`NGNT`) remain the only two live, verifiable Nigerian SEP anchors on Stellar mainnet as of 2026-11-28.
+

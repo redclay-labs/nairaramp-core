@@ -104,6 +104,7 @@ See [`examples/README.md`](examples/README.md) for the step-by-step breakdown an
 | **SEP-38** | Anchor Quotes | Discovery (`/info` via `getQuoteInfo`, `/prices` via `getPrices`), indicative rates (`getPrice`), and binding firm quotes (`requestQuote`, `getQuote`) with `QUOTE_EXPIRED` mapping and string-safe normalization. |
 | **SEP-6** | Non-Interactive Transfer | Programmatic deposit/withdrawal (`depositSep6`, `withdrawSep6`) and transaction lookup/history (`getSep6Transaction`, `getSep6Transactions`) with KYC requirement mapping. |
 | **SEP-12** | KYC API | Customer KYC status (`getKycStatus`), SEP-9 field/binary submission (`putKyc`), and customer deletion (`deleteKyc`). |
+| **Soroban SAC** | Stellar Asset Contract | Deterministic SAC contract ID resolution (`getAssetContractId`, `resolveAssetContractId`) and live Soroban RPC `balance(Address)` queries (`getSorobanBalance`) with string-safe stroop formatting (`formatStroops`). |
 
 ---
 
@@ -490,8 +491,8 @@ pnpm test:coverage
 
 ## Known Limitations
 
-- **Classic Stellar Anchors Only (No Soroban Contracts)**: `@nairaramp/core` targets Stellar anchor fiat ramps (SEP-1/6/10/12/24/38) and Horizon classic payments (`completeWithdrawal`). It does not include Soroban smart contract interactions.
-- **Nigerian Mainnet Anchor Coverage**: Two live Nigerian anchors (`ngnc.online` for `NGNC` via SEP-10/SEP-24, and `cowrie.exchange` for `NGNT` via SEP-6/SEP-10/SEP-12) are verified and registered, monitored weekly by [`.github/workflows/anchor-health.yml`](.github/workflows/anchor-health.yml) (`pnpm verify:anchors`). Other candidates audited in [`docs/anchors-nigeria.md`](docs/anchors-nigeria.md) (Busha, Yellow Card, Paychant, Chipper Cash, BlindPay) did not expose verifiable `stellar.toml` SEP endpoints at the time of inspection.
+- **Soroban Scope**: `@nairaramp/core` provides read-only Soroban Stellar Asset Contract (SAC) interop (`getAssetContractId`, `getSorobanBalance`) for anchor assets, while on-chain withdrawal fulfillment (`completeWithdrawal`) submits classic Horizon payments. Custom Soroban smart contract invocations are outside scope.
+- **Nigerian Mainnet Anchor Coverage**: Two live Nigerian anchors (`ngnc.online` for `NGNC` via SEP-10/SEP-24, and `cowrie.exchange` for `NGNT` via SEP-6/SEP-10/SEP-12) are verified and registered, monitored weekly by [`.github/workflows/anchor-health.yml`](.github/workflows/anchor-health.yml) (`pnpm verify:anchors`). Additional mainnet NGN issuers and alternate subdomains re-probed in [`docs/anchors-nigeria.md`](docs/anchors-nigeria.md) did not expose verifiable SEP endpoints.
 - **Mainnet Guard & Off-Chain Settlement**: Mainnet usage requires `allowMainnet: true` and an anchor entry verified within 90 days. Real NGN bank transfers and KYC reviews are executed off-chain by the anchor and cannot be automated in CI.
 
 ---

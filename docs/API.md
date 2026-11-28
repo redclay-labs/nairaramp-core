@@ -45,6 +45,7 @@ Initializes a new `Ramp` instance configured for a specific anchor and network, 
 - `options.signer`: `Signer` - Signer instance implementing `getPublicKey` and `signTransaction`.
 - `options.clientDomain?`: `string` - Optional client domain for SEP-10 authentication.
 - `options.horizonUrl?`: `string` - Optional custom Horizon RPC URL (defaults to public Horizon for the selected network).
+- `options.sorobanRpcUrl?`: `string` - Optional custom Soroban RPC URL (defaults to public Soroban RPC for the selected network).
 - `options.allowMainnet?`: `boolean` - Required `true` when `network === "mainnet"`.
 - `options.now?`: `() => Date` - Optional clock override for verifying anchor freshness (defaults to system clock).
 
@@ -92,6 +93,8 @@ interface Ramp {
   withdrawSep6(options: Sep6WithdrawOptions): Promise<Sep6WithdrawResult>;
   getSep6Transaction(idOrOptions: string | GetSep6TransactionOptions): Promise<Sep6Transaction>;
   getSep6Transactions(options: GetSep6TransactionsOptions): Promise<Sep6Transaction[]>;
+  getAssetContractId(assetCode: string): string;
+  getSorobanBalance(assetCode: string, options?: SorobanBalanceOptions): Promise<SorobanBalanceResult>;
 }
 ```
 
@@ -490,6 +493,7 @@ interface WatchOptions {
   maxDelayMs?: number;
   jitterRatio?: number;
   random?: () => number;
+  signal?: AbortSignal;
 }
 ```
 

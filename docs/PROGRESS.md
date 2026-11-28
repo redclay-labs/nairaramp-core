@@ -439,3 +439,15 @@
   - `eslint .`, `tsc --noEmit`, `tsup`: All passed with 0 errors.
   - `vitest run`: 173 passed across 14 unit/fuzz files (6 integration files skipped).
 - **Open issues:** Commit and push changes, close resolved GitHub issues (`#1`, `#2`, `#3`, `#5`, `#6`), and optionally discuss Soroban scope.
+
+## 2026-11-28 - Watcher AbortSignal, Soroban SAC Interop & Follow-Up Anchor Audit
+
+- **What was built:**
+  - **Watcher `AbortSignal` (#4)** (`src/watcher.ts`, `test/watcher.test.ts`): Added `WatchOptions.signal` supporting pre-aborted signals, mid-poll cancellation, listener cleanup, and 0 lingering timers.
+  - **Soroban SAC Interop (`src/soroban.ts`, `src/ramp.ts`, `src/index.ts`, `test/soroban.test.ts`, `test/integration/soroban.test.ts`)**: Added `resolveAssetContractId`, `formatStroops`, `ramp.getAssetContractId(assetCode)`, `ramp.getSorobanBalance(assetCode, options?)`, and `CreateRampOptions.sorobanRpcUrl` using `@stellar/stellar-sdk`'s `Asset.contractId` and `rpc.Server`.
+  - **Follow-Up Nigerian Anchor Audit (`docs/anchors-nigeria.md`)**: Probed Horizon mainnet NGN* issuers (`kubitx.com`, `sendwise.org`) and alternate subdomains for Yellow Card, Paychant, Busha, and BlindPay, confirming `ngnc.online` and `cowrie.exchange` remain the two live verifiable Nigerian SEP anchors.
+- **Commands run with results:**
+  - `eslint .`, `tsc --noEmit`, `tsup`: All passed with 0 errors.
+  - `vitest run`: 181 passed across 15 unit/fuzz suites (7 integration suites skipped).
+  - `pnpm test:integration`: 6 passed (`sep10`, `sep24`, `sep38`, `sep12`, `sep6`, `soroban` live Soroban RPC), 1 interactive skipped (33.51s).
+- **Open issues:** Commit and push changes (closing `#4`).
