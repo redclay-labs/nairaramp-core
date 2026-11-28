@@ -49,6 +49,18 @@ describe.skipIf(process.env.RUN_INTEGRATION !== "1")(
           expect(
             Boolean(depositRes.id || depositRes.how || depositRes.status)
           ).toBe(true);
+
+          if (depositRes.id) {
+            const tx = await ramp.getSep6Transaction(depositRes.id);
+            expect(tx.id).toBe(depositRes.id);
+
+            const history = await ramp.getSep6Transactions({
+              assetCode: "SRT",
+              limit: 5,
+            });
+            expect(Array.isArray(history)).toBe(true);
+            expect(history.some((item) => item.id === depositRes.id)).toBe(true);
+          }
         } catch (err) {
           // If testanchor requires additional SEP-12 fields, it must map cleanly to KYC_REQUIRED
           expect(isNairaRampError(err)).toBe(true);

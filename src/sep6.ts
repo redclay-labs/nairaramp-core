@@ -60,6 +60,24 @@ export interface Sep6WithdrawResult {
   moreInfoUrl?: string;
 }
 
+export type Sep6Transaction = Types.Sep6Transaction;
+
+export interface GetSep6TransactionOptions {
+  id?: string;
+  stellarTransactionId?: string;
+  externalTransactionId?: string;
+  lang?: string;
+}
+
+export interface GetSep6TransactionsOptions {
+  assetCode: string;
+  noOlderThan?: string;
+  limit?: number;
+  kind?: string;
+  pagingId?: string;
+  lang?: string;
+}
+
 export interface Sep6ClientContext {
   anchor: AnchorEntry;
   anchorClient: Anchor;
@@ -297,6 +315,72 @@ export async function performSep6Withdraw(
     throw mapSep6Error(
       err,
       `SEP-6 withdraw failed for anchor "${ctx.anchor.id}"`
+    );
+  }
+}
+
+export async function fetchSep6Transaction(
+  options: GetSep6TransactionOptions,
+  ctx: Omit<Sep6ClientContext, "account">
+): Promise<Sep6Transaction> {
+  if (!ctx.anchor.seps.includes("sep6")) {
+    throw new NairaRampError(
+      "ANCHOR_UNREACHABLE",
+      `Anchor "${ctx.anchor.id}" does not advertise SEP-6 transfer support`
+    );
+  }
+
+  if (
+    !options.id &&
+    !options.stellarTransactionId &&
+    !options.externalTransactionId
+  ) {
+    throw new NairaRampError(
+      "TRANSACTION_FAILED",
+      "At least one of id, stellarTransactionId, or externalTransactionId must be provided"
+    );
+  }
+
+  const authToken = await ctx.authenticate();
+  try {
+    const sep6 = ctx.anchorClient.sep6();
+    return await sep6.getTransactionBy({
+      authToken,
+      id: options.id,
+      stellarTransactionId: options.stellarTransactionId,
+      externalTransactionId: options.externalTransactionId,
+      lang: options.lang,
+    });
+  } catch (err) {
+    throw mapSep6Error(
+      err,
+      `SEP-6 transaction lookup failed for anchor "${ctx.anchor.id}"`
+    );
+  }
+}
+
+export async function fetchSep6Transactions(
+  options: GetSep6TransactionsOptions,
+  ctx: Omit<Sep6ClientContext, "account">
+): Promise<Sep6Transaction[]> {
+  assertSep6AndAsset(ctx.anchor, options.assetCode);
+
+  const authToken = await ctx.authenticate();
+  try {
+    const sep6 = ctx.anchorClient.sep6();
+    return await sep6.getTransactionsForAsset({
+      authToken,
+      assetCode: options.assetCode,
+      noOlderThan: options.noOlderThan,
+      limit: options.limit,
+      kind: options.kind as Types.GetTransactionsParams["kind"],
+      pagingId: options.pagingId,
+      lang: options.lang,
+    });
+  } catch (err) {
+    throw mapSep6Error(
+      err,
+      `SEP-6 transaction history failed for anchor "${ctx.anchor.id}"`
     );
   }
 }

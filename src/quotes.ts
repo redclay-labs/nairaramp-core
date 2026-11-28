@@ -33,6 +33,22 @@ export interface RequestQuoteOptions extends GetPriceOptions {
   countryCode?: string;
 }
 
+export type QuoteInfo = Types.Sep38Info;
+
+export interface GetPricesOptions {
+  sellAsset: string;
+  sellAmount: string;
+  sellDeliveryMethod?: string;
+  buyDeliveryMethod?: string;
+  countryCode?: string;
+}
+
+export interface IndicativePrice {
+  asset: string;
+  price: string;
+  decimals: number;
+}
+
 export interface Sep38QuoteLike {
   id: string;
   expires_at: string;
@@ -52,6 +68,8 @@ export interface QuoteClientContext {
   anchor: AnchorEntry;
   anchorClient: {
     sep38(authToken?: Types.AuthToken): {
+      info?(shouldRefresh?: boolean): Promise<Types.Sep38Info>;
+      prices?(params: Types.Sep38PricesParams): Promise<Types.Sep38PricesResponse>;
       price(params: {
         sellAsset: string;
         buyAsset: string;
@@ -324,5 +342,73 @@ export async function fetchQuoteById(
     return normalizeFirmQuote(resp);
   } catch (err) {
     mapQuoteError(err, ctx, `quote "${trimmedId}"`);
+  }
+}
+
+export async function fetchQuoteInfo(
+  options: { shouldRefresh?: boolean },
+  ctx: QuoteClientContext
+): Promise<QuoteInfo> {
+  assertSep38Supported(ctx.anchor);
+
+  try {
+    const sep38Client = ctx.anchorClient.sep38();
+    if (!sep38Client.info) {
+      throw new NairaRampError(
+        "QUOTE_UNAVAILABLE",
+        "Anchor SEP-38 client does not support /info queries"
+      );
+    }
+    return await sep38Client.info(options.shouldRefresh);
+  } catch (err) {
+    mapQuoteError(err, ctx, "SEP-38 /info");
+  }
+}
+
+export async function fetchPrices(
+  options: GetPricesOptions,
+  ctx: QuoteClientContext
+): Promise<IndicativePrice[]> {
+  assertSep38Supported(ctx.anchor);
+
+  const sellAsset = options.sellAsset.trim();
+  const sellAmount = options.sellAmount.trim();
+  if (!sellAsset || !sellAmount) {
+    throw new NairaRampError(
+      "QUOTE_UNAVAILABLE",
+      "Both sellAsset and sellAmount must be non-empty strings"
+    );
+  }
+
+  const token = await authenticateForQuote(ctx);
+
+  try {
+    const sep38Client = ctx.anchorClient.sep38(token);
+    if (!sep38Client.prices) {
+      throw new NairaRampError(
+        "QUOTE_UNAVAILABLE",
+        "Anchor SEP-38 client does not support /prices queries"
+      );
+    }
+
+    const resp = await sep38Client.prices({
+      sellAsset,
+      sellAmount,
+      ...(options.sellDeliveryMethod
+        ? { sellDeliveryMethod: options.sellDeliveryMethod }
+        : {}),
+      ...(options.buyDeliveryMethod
+        ? { buyDeliveryMethod: options.buyDeliveryMethod }
+        : {}),
+      ...(options.countryCode ? { countryCode: options.countryCode } : {}),
+    });
+
+    return (resp.buy_assets ?? []).map((item) => ({
+      asset: item.asset,
+      price: String(item.price),
+      decimals: item.decimals,
+    }));
+  } catch (err) {
+    mapQuoteError(err, ctx, `prices for ${sellAsset}`);
   }
 }

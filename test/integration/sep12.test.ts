@@ -55,6 +55,9 @@ describe.skipIf(process.env.RUN_INTEGRATION !== "1")(
         const statusRes = await ramp.getKycStatus({ id: putRes.id });
         expect(statusRes.id).toBe(putRes.id);
         expect(VALID_KYC_STATUSES.has(statusRes.status)).toBe(true);
+
+        // Delete customer via SEP-12 DELETE
+        await ramp.deleteKyc();
       },
       60000
     );

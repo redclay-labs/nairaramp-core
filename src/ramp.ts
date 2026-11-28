@@ -25,26 +25,38 @@ import {
 } from "./watcher.js";
 import {
   fetchPrice,
+  fetchPrices,
+  fetchQuoteInfo,
   requestFirmQuote,
   fetchQuoteById,
   type FirmQuote,
   type GetPriceOptions,
+  type GetPricesOptions,
+  type IndicativePrice,
   type Quote,
+  type QuoteInfo,
   type RequestQuoteOptions,
 } from "./quotes.js";
 import {
+  deleteKycCustomer,
   fetchKycStatus,
   submitKyc,
+  type DeleteKycOptions,
   type KycStatusOptions,
   type KycStatusResult,
   type PutKycOptions,
   type PutKycResult,
 } from "./kyc.js";
 import {
+  fetchSep6Transaction,
+  fetchSep6Transactions,
   performSep6Deposit,
   performSep6Withdraw,
+  type GetSep6TransactionOptions,
+  type GetSep6TransactionsOptions,
   type Sep6DepositOptions,
   type Sep6DepositResult,
+  type Sep6Transaction,
   type Sep6WithdrawOptions,
   type Sep6WithdrawResult,
 } from "./sep6.js";
@@ -114,21 +126,34 @@ export interface Ramp {
     options?: WatchOptions
   ): WatchSubscription;
   getPrice(options: GetPriceOptions): Promise<Quote>;
+  getPrices(options: GetPricesOptions): Promise<IndicativePrice[]>;
+  getQuoteInfo(options?: { shouldRefresh?: boolean }): Promise<QuoteInfo>;
   requestQuote(options: RequestQuoteOptions): Promise<FirmQuote>;
   getQuote(quoteId: string): Promise<FirmQuote>;
   getKycStatus(options?: KycStatusOptions): Promise<KycStatusResult>;
   putKyc(options: PutKycOptions): Promise<PutKycResult>;
+  deleteKyc(options?: DeleteKycOptions): Promise<void>;
   depositSep6(options: Sep6DepositOptions): Promise<Sep6DepositResult>;
   withdrawSep6(options: Sep6WithdrawOptions): Promise<Sep6WithdrawResult>;
+  getSep6Transaction(
+    idOrOptions: string | GetSep6TransactionOptions
+  ): Promise<Sep6Transaction>;
+  getSep6Transactions(
+    options: GetSep6TransactionsOptions
+  ): Promise<Sep6Transaction[]>;
 }
 
 export type {
   FirmQuote,
   GetPriceOptions,
+  GetPricesOptions,
+  IndicativePrice,
   Quote,
+  QuoteInfo,
   RequestQuoteOptions,
 };
 export type {
+  DeleteKycOptions,
   KycStatus,
   KycField,
   KycProvidedField,
@@ -138,8 +163,11 @@ export type {
   PutKycResult,
 } from "./kyc.js";
 export type {
+  GetSep6TransactionOptions,
+  GetSep6TransactionsOptions,
   Sep6DepositOptions,
   Sep6DepositResult,
+  Sep6Transaction,
   Sep6WithdrawOptions,
   Sep6WithdrawResult,
 } from "./sep6.js";
@@ -198,6 +226,26 @@ function resolvePaymentAsset(
     "TRANSACTION_FAILED",
     "Withdrawal transaction is missing asset identifier and anchor has multiple assets"
   );
+}
+
+function decodeBase64ToBytes(base64: string): Uint8Array {
+  if (typeof Buffer !== "undefined") {
+    return Uint8Array.from(Buffer.from(base64, "base64"));
+  }
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+function bytesToHex(bytes: Uint8Array): string {
+  let hex = "";
+  for (const b of bytes) {
+    hex += b.toString(16).padStart(2, "0");
+  }
+  return hex;
 }
 
 function decodeJwtPayload(token: string): Record<string, unknown> | null {
@@ -643,14 +691,14 @@ export function createRamp({
           } else if (memoType === "id") {
             memo = Memo.id(tx.withdraw_memo);
           } else if (memoType === "hash") {
-            const buffer = Buffer.from(tx.withdraw_memo, "base64");
-            if (buffer.length !== 32) {
+            const bytes = decodeBase64ToBytes(tx.withdraw_memo);
+            if (bytes.length !== 32) {
               throw new NairaRampError(
                 "TRANSACTION_FAILED",
-                `Invalid hash memo length: expected 32 bytes, got ${buffer.length}`
+                `Invalid hash memo length: expected 32 bytes, got ${bytes.length}`
               );
             }
-            memo = Memo.hash(buffer);
+            memo = Memo.hash(bytesToHex(bytes));
           } else {
             memo = new Memo(tx.withdraw_memo_type as MemoType, tx.withdraw_memo);
           }
@@ -808,6 +856,30 @@ export function createRamp({
       });
     },
 
+    async getPrices(options: GetPricesOptions): Promise<IndicativePrice[]> {
+      return fetchPrices(options, {
+        anchor: anchorEntry,
+        anchorClient,
+        authenticate: async () => {
+          const rawToken = await ramp.authenticate();
+          return { token: rawToken } as Types.AuthToken;
+        },
+      });
+    },
+
+    async getQuoteInfo(options?: {
+      shouldRefresh?: boolean;
+    }): Promise<QuoteInfo> {
+      return fetchQuoteInfo(options ?? {}, {
+        anchor: anchorEntry,
+        anchorClient,
+        authenticate: async () => {
+          const rawToken = await ramp.authenticate();
+          return { token: rawToken } as Types.AuthToken;
+        },
+      });
+    },
+
     async requestQuote(options: RequestQuoteOptions): Promise<FirmQuote> {
       return requestFirmQuote(options, {
         anchor: anchorEntry,
@@ -852,6 +924,32 @@ export function createRamp({
           return { token: rawToken } as Types.AuthToken;
         },
       });
+    },
+
+    async deleteKyc(options: DeleteKycOptions = {}): Promise<void> {
+      let accountAddress = options.accountAddress;
+      if (accountAddress === undefined) {
+        try {
+          accountAddress = await signer.getPublicKey();
+        } catch (err) {
+          throw new NairaRampError(
+            "SIGNER_REJECTED",
+            "Signer failed to provide public key",
+            { cause: err }
+          );
+        }
+      }
+      return deleteKycCustomer(
+        { accountAddress, memo: options.memo },
+        {
+          anchor: anchorEntry,
+          anchorClient,
+          authenticate: async () => {
+            const rawToken = await ramp.authenticate();
+            return { token: rawToken } as Types.AuthToken;
+          },
+        }
+      );
     },
 
     async depositSep6(options: Sep6DepositOptions): Promise<Sep6DepositResult> {
@@ -904,6 +1002,34 @@ export function createRamp({
         authenticate: async () => {
           const rawToken = await ramp.authenticate();
           return { token: rawToken } as Types.AuthToken;
+        },
+      });
+    },
+
+    async getSep6Transaction(
+      idOrOptions: string | GetSep6TransactionOptions
+    ): Promise<Sep6Transaction> {
+      const options: GetSep6TransactionOptions =
+        typeof idOrOptions === "string" ? { id: idOrOptions } : idOrOptions;
+      return fetchSep6Transaction(options, {
+        anchor: anchorEntry,
+        anchorClient,
+        authenticate: async () => {
+          const rawToken = await ramp.authenticate();
+          return Types.AuthToken.from(rawToken);
+        },
+      });
+    },
+
+    async getSep6Transactions(
+      options: GetSep6TransactionsOptions
+    ): Promise<Sep6Transaction[]> {
+      return fetchSep6Transactions(options, {
+        anchor: anchorEntry,
+        anchorClient,
+        authenticate: async () => {
+          const rawToken = await ramp.authenticate();
+          return Types.AuthToken.from(rawToken);
         },
       });
     },

@@ -50,6 +50,11 @@ export interface PutKycResult {
   id: string;
 }
 
+export interface DeleteKycOptions {
+  accountAddress?: string;
+  memo?: string;
+}
+
 export interface KycClientContext {
   anchor: AnchorEntry;
   anchorClient: Anchor;
@@ -189,5 +194,20 @@ export async function submitKyc(
     return { id: res.id };
   } catch (err) {
     throw mapKycError(err, `Failed to submit KYC for anchor "${ctx.anchor.id}"`);
+  }
+}
+
+export async function deleteKycCustomer(
+  options: DeleteKycOptions,
+  ctx: KycClientContext
+): Promise<void> {
+  assertSep12Supported(ctx.anchor);
+
+  const authToken = await ctx.authenticate();
+  try {
+    const sep12 = await ctx.anchorClient.sep12(authToken);
+    await sep12.delete(options.accountAddress, options.memo);
+  } catch (err) {
+    throw mapKycError(err, `Failed to delete KYC customer for anchor "${ctx.anchor.id}"`);
   }
 }
