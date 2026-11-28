@@ -5,6 +5,19 @@ All notable changes to `@nairaramp/core` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-11-28
+
+### Added
+- **5-Minute Runnable Testnet Example (`examples/testnet-quickstart.mjs`, `examples/README.md`)**: End-to-end live Stellar Testnet script covering Friendbot funding, `SRT` trustline, SEP-10 auth, SEP-24 `/info`, SEP-38 indicative + firm quotes, and SEP-24 deposit + transaction history.
+- **Expanded Live Testnet Integration Suite (`test/integration/`)**: Added live `testanchor.stellar.org` integration tests for SEP-12 (`putKyc` + `getKycStatus`), SEP-6 (`depositSep6`), SEP-38 firm quotes (`requestQuote` + `getQuote`), and SEP-24 (`getAnchorInfo` + `getTransactions`).
+- **Property-Based & Fuzz Tests (`test/fuzz.test.ts`)**: Deterministic seeded fuzzing and regression fixtures for `AnchorEntrySchema`, JWT payload decoding, withdrawal memo/asset parsing, signer error wrapping, and cross-module error mapping.
+- **Architecture Diagram & Known Limitations (`README.md`)**: Added ASCII architecture overview and honest documentation of current scope and anchor limitations.
+
+### Fixed
+- **SEP-12 `CustomerNotFoundError` Detection (`src/kyc.ts`)**: Fixed live `@stellar/typescript-wallet-sdk@6.0.0` `CustomerNotFoundError` classification (whose `.name` is `"Error"`) so missing customers map to `KYC_REQUIRED` instead of `ANCHOR_UNREACHABLE`.
+- **`NairaRampError` Contract Enforcement (`src/signers/keypair.ts`, `src/ramp.ts`, `src/quotes.ts`, `src/sep6.ts`, `src/kyc.ts`)**: Wrapped `keypairSigner` secret/XDR parsing, `depositSep6`/`withdrawSep6` `signer.getPublicKey()`, and `completeWithdrawal` memo & signed XDR parsing so all public functions throw strictly `NairaRampError`; surfaced anchor `data.error` details in SEP-6 errors; standardized `isNairaRampError` across modules.
+- **Documentation Accuracy (`README.md`, `docs/API.md`)**: Fixed `Signer.signTransaction` signature, 60-second SEP-10 JWT refresh window, complete `Ramp` interface listing, and removed stale `v0.1.0` / completed seed-issue references.
+
 ## [0.2.0] - 2026-11-16
 
 ### Added
