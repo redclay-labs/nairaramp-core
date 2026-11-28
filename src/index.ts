@@ -1,4 +1,4 @@
-export const VERSION = "0.3.0";
+export const VERSION = "0.4.0";
 export {
   getAnchor,
   listAnchors,
@@ -45,8 +45,14 @@ export {
   type Sep6WithdrawResult,
   type SorobanBalanceOptions,
   type SorobanBalanceResult,
+  type SorobanTransferOptions,
+  type SorobanTransferResult,
 } from "./ramp.js";
-export { formatStroops, resolveAssetContractId } from "./soroban.js";
+export {
+  formatStroops,
+  parseStroops,
+  resolveAssetContractId,
+} from "./soroban.js";
 export { type Signer } from "./signers/types.js";
 export { keypairSigner } from "./signers/keypair.js";
 export { freighterSigner } from "./signers/freighter.js";

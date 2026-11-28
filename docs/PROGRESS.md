@@ -451,3 +451,13 @@
   - `vitest run`: 181 passed across 15 unit/fuzz suites (7 integration suites skipped).
   - `pnpm test:integration`: 6 passed (`sep10`, `sep24`, `sep38`, `sep12`, `sep6`, `soroban` live Soroban RPC), 1 interactive skipped (33.51s).
 - **Open issues:** Commit and push changes (closing `#4`).
+
+## 2026-11-28 - Soroban SAC Write Path (`transferSoroban`), Fresh Issues & v0.4.0 Release Prep
+
+- **What was built:**
+  - **Soroban SAC Write Path (`src/soroban.ts`, `src/ramp.ts`, `src/index.ts`, `test/soroban.test.ts`)**: Added `parseStroops` and `ramp.transferSoroban({ assetCode, destination, amount, sorobanRpcUrl? })` preparing, signing, submitting, and confirming SAC `transfer` invocations via `@stellar/stellar-sdk` `rpc.Server`.
+  - **Fresh Contributor Issues**: Opened 6 new well-scoped GitHub issues (`#7`–`#12`) for the next Wave cycle (`good first issue` / `help wanted`).
+  - **v0.4.0 Release Prep**: Bumped `package.json`, `src/index.ts`, `test/smoke.test.ts`, `README.md`, and `CHANGELOG.md` to `0.4.0`.
+- **Commands run with results:**
+  - `npm whoami`: Verified local npm auth (`mick03`).
+- **Open issues:** Commit, push, tag `v0.4.0`, create GitHub Release `v0.4.0`, and publish `@nairaramp/core@0.4.0` to npm.

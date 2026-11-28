@@ -1,7 +1,7 @@
 # @nairaramp/core
 
 [![npm version](https://img.shields.io/npm/v/@nairaramp/core.svg?style=flat-square)](https://www.npmjs.com/package/@nairaramp/core)
-[![Release](https://img.shields.io/github/v/tag/redclay-labs/nairaramp-core?label=release&style=flat-square)](https://github.com/redclay-labs/nairaramp-core/releases/tag/v0.3.0)
+[![Release](https://img.shields.io/github/v/tag/redclay-labs/nairaramp-core?label=release&style=flat-square)](https://github.com/redclay-labs/nairaramp-core/releases/tag/v0.4.0)
 [![CI Workflow](https://img.shields.io/github/actions/workflow/status/redclay-labs/nairaramp-core/ci.yml?branch=main&label=CI&style=flat-square)](https://github.com/redclay-labs/nairaramp-core/actions)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg?style=flat-square)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8.3-3178C6?style=flat-square&logo=typescript&logoColor=white)](tsconfig.json)
@@ -9,7 +9,7 @@
 
 **A TypeScript SDK that adds "Pay with Naira" (Fiat On-Ramp) and "Cash Out to Naira" (Fiat Off-Ramp) flows to Stellar applications through Stellar Anchors.**
 
-Version: `0.3.0` — see [`CHANGELOG.md`](CHANGELOG.md) and [`docs/API.md`](docs/API.md) for the full API reference.
+Version: `0.4.0` — see [`CHANGELOG.md`](CHANGELOG.md) and [`docs/API.md`](docs/API.md) for the full API reference.
 
 ---
 
@@ -104,7 +104,7 @@ See [`examples/README.md`](examples/README.md) for the step-by-step breakdown an
 | **SEP-38** | Anchor Quotes | Discovery (`/info` via `getQuoteInfo`, `/prices` via `getPrices`), indicative rates (`getPrice`), and binding firm quotes (`requestQuote`, `getQuote`) with `QUOTE_EXPIRED` mapping and string-safe normalization. |
 | **SEP-6** | Non-Interactive Transfer | Programmatic deposit/withdrawal (`depositSep6`, `withdrawSep6`) and transaction lookup/history (`getSep6Transaction`, `getSep6Transactions`) with KYC requirement mapping. |
 | **SEP-12** | KYC API | Customer KYC status (`getKycStatus`), SEP-9 field/binary submission (`putKyc`), and customer deletion (`deleteKyc`). |
-| **Soroban SAC** | Stellar Asset Contract | Deterministic SAC contract ID resolution (`getAssetContractId`, `resolveAssetContractId`) and live Soroban RPC `balance(Address)` queries (`getSorobanBalance`) with string-safe stroop formatting (`formatStroops`). |
+| **Soroban SAC** | Stellar Asset Contract | Deterministic SAC contract ID resolution (`getAssetContractId`, `resolveAssetContractId`), live Soroban RPC `balance(Address)` queries (`getSorobanBalance`), and write-path SAC `transfer` invocations (`transferSoroban`) with string-safe stroop formatting (`formatStroops`, `parseStroops`). |
 
 ---
 
@@ -491,7 +491,7 @@ pnpm test:coverage
 
 ## Known Limitations
 
-- **Soroban Scope**: `@nairaramp/core` provides read-only Soroban Stellar Asset Contract (SAC) interop (`getAssetContractId`, `getSorobanBalance`) for anchor assets, while on-chain withdrawal fulfillment (`completeWithdrawal`) submits classic Horizon payments. Custom Soroban smart contract invocations are outside scope.
+- **Soroban Scope**: `@nairaramp/core` provides Stellar Asset Contract (SAC) read & write interop (`getAssetContractId`, `getSorobanBalance`, `transferSoroban`) for anchor assets alongside classic Horizon withdrawal settlement (`completeWithdrawal`). Arbitrary third-party Soroban contracts are outside scope.
 - **Nigerian Mainnet Anchor Coverage**: Two live Nigerian anchors (`ngnc.online` for `NGNC` via SEP-10/SEP-24, and `cowrie.exchange` for `NGNT` via SEP-6/SEP-10/SEP-12) are verified and registered, monitored weekly by [`.github/workflows/anchor-health.yml`](.github/workflows/anchor-health.yml) (`pnpm verify:anchors`). Additional mainnet NGN issuers and alternate subdomains re-probed in [`docs/anchors-nigeria.md`](docs/anchors-nigeria.md) did not expose verifiable SEP endpoints.
 - **Mainnet Guard & Off-Chain Settlement**: Mainnet usage requires `allowMainnet: true` and an anchor entry verified within 90 days. Real NGN bank transfers and KYC reviews are executed off-chain by the anchor and cannot be automated in CI.
 

@@ -5,6 +5,17 @@ All notable changes to `@nairaramp/core` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-11-28
+
+### Added
+- **Soroban SAC Read & Write Interop (`src/soroban.ts`, `src/ramp.ts`)**: Added `ramp.getAssetContractId`, `ramp.getSorobanBalance`, `ramp.transferSoroban` (prepare, sign, submit, and confirm SAC `transfer` via Soroban RPC), `resolveAssetContractId`, `formatStroops`, `parseStroops`, and `CreateRampOptions.sorobanRpcUrl`.
+- **SEP-38 Discovery (`src/quotes.ts`, `src/ramp.ts`)**: Added `ramp.getQuoteInfo` (`/info`) and `ramp.getPrices` (`/prices`).
+- **SEP-6 Transaction Lookup & History (`src/sep6.ts`, `src/ramp.ts`)**: Added `ramp.getSep6Transaction` and `ramp.getSep6Transactions`.
+- **SEP-12 Customer Deletion (`src/kyc.ts`, `src/ramp.ts`)**: Added `ramp.deleteKyc`.
+- **Watcher `AbortSignal` Support (`src/watcher.ts`)**: Added `WatchOptions.signal` for pre-aborted and mid-polling cancellation with listener cleanup.
+- **Browser `Buffer`-Free Hash Memo Decoding (`src/ramp.ts`)**: Added `atob` + hex fallback for base64 hash memos in `completeWithdrawal`.
+- **Automated Anchor Health-Check (`scripts/verify-anchors.mjs`, `.github/workflows/anchor-health.yml`)**: Weekly and on-demand verification of `stellar.toml`, advertised SEPs, and 90-day `verifiedAt` freshness.
+
 ## [0.3.0] - 2026-11-28
 
 ### Added
