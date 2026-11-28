@@ -81,12 +81,17 @@ interface Ramp {
   completeWithdrawal(id: string): Promise<{ hash: string }>;
   watch(id: string, handlers: WatchHandlers, options?: WatchOptions): WatchSubscription;
   getPrice(options: GetPriceOptions): Promise<Quote>;
+  getPrices(options: GetPricesOptions): Promise<IndicativePrice[]>;
+  getQuoteInfo(options?: { shouldRefresh?: boolean }): Promise<QuoteInfo>;
   requestQuote(options: RequestQuoteOptions): Promise<FirmQuote>;
   getQuote(quoteId: string): Promise<FirmQuote>;
   getKycStatus(options?: KycStatusOptions): Promise<KycStatusResult>;
   putKyc(options: PutKycOptions): Promise<PutKycResult>;
+  deleteKyc(options?: DeleteKycOptions): Promise<void>;
   depositSep6(options: Sep6DepositOptions): Promise<Sep6DepositResult>;
   withdrawSep6(options: Sep6WithdrawOptions): Promise<Sep6WithdrawResult>;
+  getSep6Transaction(idOrOptions: string | GetSep6TransactionOptions): Promise<Sep6Transaction>;
+  getSep6Transactions(options: GetSep6TransactionsOptions): Promise<Sep6Transaction[]>;
 }
 ```
 

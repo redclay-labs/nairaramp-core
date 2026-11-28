@@ -425,3 +425,17 @@
   - `pnpm test:integration`: 5 passed, 1 interactive skipped against live `testanchor.stellar.org` (22.39s).
   - `node examples/testnet-quickstart.mjs`: Passed end-to-end against live Stellar Testnet.
 - **Open issues:** Publish `@nairaramp/core@0.3.0` to npm after committing and tagging `v0.3.0`.
+
+## 2026-11-28 - SEP-6/12/38 Extensions, Buffer-Free Memos & Automated Anchor Health Check
+
+- **What was built:**
+  - **SEP-38 `/info` & `/prices` (`src/quotes.ts`, `src/ramp.ts`)**: Added `ramp.getQuoteInfo(options?)` and `ramp.getPrices(options)` delegating to Wallet SDK `sep38.info()` and `sep38.prices()`.
+  - **SEP-6 Transaction Lookup & History (`src/sep6.ts`, `src/ramp.ts`)**: Added `ramp.getSep6Transaction(idOrOptions)` and `ramp.getSep6Transactions(options)` delegating to Wallet SDK `sep6.getTransactionBy()` and `sep6.getTransactionsForAsset()`.
+  - **SEP-12 Customer Deletion (`src/kyc.ts`, `src/ramp.ts`)**: Added `ramp.deleteKyc(options?)` delegating to Wallet SDK `sep12.delete()`.
+  - **Browser `Buffer`-Free Hash Memo Decoding (`src/ramp.ts`)**: Added `decodeBase64ToBytes` (Node `Buffer` with browser `atob` fallback) + `bytesToHex` for `Memo.hash` in `completeWithdrawal`.
+  - **Automated Anchor Health-Check (`scripts/verify-anchors.mjs`, `.github/workflows/anchor-health.yml`, `package.json`)**: Added zero-dependency Node 20 verifier checking TOML, advertised SEP endpoints, and 90-day `verifiedAt` freshness across `src/registry/anchors/*.json`, plus weekly GitHub Actions workflow.
+  - **Tests & Docs**: Added `test/sep-extensions.test.ts` (12 unit tests including `globalThis.Buffer = undefined` simulation), expanded `test/integration/sep38.test.ts`, `sep12.test.ts`, and `sep6.test.ts`, and updated `README.md` and `docs/API.md`.
+- **Commands run with results:**
+  - `eslint .`, `tsc --noEmit`, `tsup`: All passed with 0 errors.
+  - `vitest run`: 173 passed across 14 unit/fuzz files (6 integration files skipped).
+- **Open issues:** Commit and push changes, close resolved GitHub issues (`#1`, `#2`, `#3`, `#5`, `#6`), and optionally discuss Soroban scope.

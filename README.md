@@ -101,9 +101,9 @@ See [`examples/README.md`](examples/README.md) for the step-by-step breakdown an
 | **SEP-10** | Web Authentication | Multi-party challenge transaction signing, server signature verification, JWT token issuance, concurrent call deduplication, and in-memory caching with 60-second pre-expiration proactive refresh. |
 | **SEP-24** | Hosted Deposit | Upfront asset validation against anchor registry, interactive deposit URL retrieval, history (`getTransactions`), and `/info` (`getAnchorInfo`). |
 | **SEP-24** | Hosted Withdrawal | Interactive withdrawal initiation, state tracking, and payment fulfillment (`completeWithdrawal`). |
-| **SEP-38** | Anchor Quotes | Indicative rate queries (`getPrice`) and binding firm quotes (`requestQuote`, `getQuote`), rigorous pair validation, `QUOTE_EXPIRED` mapping, and string-safe normalization. |
-| **SEP-6** | Non-Interactive Transfer | Programmatic deposit and withdrawal flows (`depositSep6`, `withdrawSep6`) with KYC requirement mapping. |
-| **SEP-12** | KYC API | Customer KYC status inspection (`getKycStatus`) and SEP-9 field/binary submission (`putKyc`). |
+| **SEP-38** | Anchor Quotes | Discovery (`/info` via `getQuoteInfo`, `/prices` via `getPrices`), indicative rates (`getPrice`), and binding firm quotes (`requestQuote`, `getQuote`) with `QUOTE_EXPIRED` mapping and string-safe normalization. |
+| **SEP-6** | Non-Interactive Transfer | Programmatic deposit/withdrawal (`depositSep6`, `withdrawSep6`) and transaction lookup/history (`getSep6Transaction`, `getSep6Transactions`) with KYC requirement mapping. |
+| **SEP-12** | KYC API | Customer KYC status (`getKycStatus`), SEP-9 field/binary submission (`putKyc`), and customer deletion (`deleteKyc`). |
 
 ---
 
@@ -491,9 +491,8 @@ pnpm test:coverage
 ## Known Limitations
 
 - **Classic Stellar Anchors Only (No Soroban Contracts)**: `@nairaramp/core` targets Stellar anchor fiat ramps (SEP-1/6/10/12/24/38) and Horizon classic payments (`completeWithdrawal`). It does not include Soroban smart contract interactions.
-- **Nigerian Mainnet Anchor Coverage**: Two live Nigerian anchors (`ngnc.online` for `NGNC` via SEP-10/SEP-24, and `cowrie.exchange` for `NGNT` via SEP-6/SEP-10/SEP-12) are verified and registered. Other candidates audited in [`docs/anchors-nigeria.md`](docs/anchors-nigeria.md) (Busha, Yellow Card, Paychant, Chipper Cash, BlindPay) did not expose verifiable `stellar.toml` SEP endpoints at the time of inspection.
+- **Nigerian Mainnet Anchor Coverage**: Two live Nigerian anchors (`ngnc.online` for `NGNC` via SEP-10/SEP-24, and `cowrie.exchange` for `NGNT` via SEP-6/SEP-10/SEP-12) are verified and registered, monitored weekly by [`.github/workflows/anchor-health.yml`](.github/workflows/anchor-health.yml) (`pnpm verify:anchors`). Other candidates audited in [`docs/anchors-nigeria.md`](docs/anchors-nigeria.md) (Busha, Yellow Card, Paychant, Chipper Cash, BlindPay) did not expose verifiable `stellar.toml` SEP endpoints at the time of inspection.
 - **Mainnet Guard & Off-Chain Settlement**: Mainnet usage requires `allowMainnet: true` and an anchor entry verified within 90 days. Real NGN bank transfers and KYC reviews are executed off-chain by the anchor and cannot be automated in CI.
-- **SEP-6 Transaction History & SEP-12 Deletion**: `ramp.getTransaction` / `ramp.getTransactions` currently query SEP-24 endpoints; SEP-6 transaction lookup and SEP-12 `deleteCustomer` are tracked as open contributor issues.
 
 ---
 
