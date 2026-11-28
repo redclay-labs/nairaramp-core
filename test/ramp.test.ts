@@ -1018,6 +1018,44 @@ describe("createRamp", () => {
       ).toBe(true);
     });
 
+    it("builds payment with hash memo via atob fallback when Buffer is undefined", async () => {
+      const token = createJwt(Math.floor(Date.now() / 1000) + 3600);
+      mockSep10Authenticate.mockResolvedValue({ token });
+
+      const hashBytes = new Uint8Array(32).fill(0xab);
+      const hashBase64 = Buffer.from(hashBytes).toString("base64");
+
+      mockSep24GetTransactionBy.mockResolvedValue({
+        id: "w-hash-browser",
+        status: "pending_user_transfer_start",
+        amount_in: "30.00",
+        amount_in_asset: "stellar:SRT:GCDNJUBQSX7AJWLJACMJ7I4BC3Z47BQUTMHEICZLE6MU4KQBRYG5JY6B",
+        withdraw_anchor_account: destinationKp.publicKey(),
+        withdraw_memo: hashBase64,
+        withdraw_memo_type: "hash",
+      });
+
+      const originalBuffer = globalThis.Buffer;
+      vi.stubGlobal("Buffer", undefined);
+      try {
+        const ramp = createRamp({
+          network: "testnet",
+          anchorId: "sdf-testanchor",
+          signer: mockSigner,
+        });
+
+        const res = await ramp.completeWithdrawal("w-hash-browser");
+        expect(res.hash).toBeDefined();
+        const submittedTx: Transaction = submitTransactionSpy.mock.calls[0]?.[0];
+        expect(submittedTx.memo.type).toBe("hash");
+        expect(new Uint8Array(submittedTx.memo.value as Uint8Array)).toEqual(
+          hashBytes
+        );
+      } finally {
+        vi.stubGlobal("Buffer", originalBuffer);
+      }
+    });
+
     it("throws TRANSACTION_FAILED if hash memo length is not 32 bytes", async () => {
       const token = createJwt(Math.floor(Date.now() / 1000) + 3600);
       mockSep10Authenticate.mockResolvedValue({ token });
