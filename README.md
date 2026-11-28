@@ -1,15 +1,15 @@
 # @nairaramp/core
 
 [![npm version](https://img.shields.io/npm/v/@nairaramp/core.svg?style=flat-square)](https://www.npmjs.com/package/@nairaramp/core)
-[![Release](https://img.shields.io/github/v/tag/redclay-labs/nairaramp-core?label=release&style=flat-square)](https://github.com/redclay-labs/nairaramp-core/releases/tag/v0.2.0)
+[![Release](https://img.shields.io/github/v/tag/redclay-labs/nairaramp-core?label=release&style=flat-square)](https://github.com/redclay-labs/nairaramp-core/releases/tag/v0.3.0)
 [![CI Workflow](https://img.shields.io/github/actions/workflow/status/redclay-labs/nairaramp-core/ci.yml?branch=main&label=CI&style=flat-square)](https://github.com/redclay-labs/nairaramp-core/actions)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg?style=flat-square)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8.3-3178C6?style=flat-square&logo=typescript&logoColor=white)](tsconfig.json)
 [![Node Engine](https://img.shields.io/badge/Node-%3E%3D20-339933?style=flat-square&logo=node.js&logoColor=white)](package.json)
 
-**A production-ready TypeScript SDK that adds "Pay with Naira" (Fiat On-Ramp) and "Cash Out to Naira" (Fiat Off-Ramp) flows to Stellar applications through Stellar Anchors.**
+**A TypeScript SDK that adds "Pay with Naira" (Fiat On-Ramp) and "Cash Out to Naira" (Fiat Off-Ramp) flows to Stellar applications through Stellar Anchors.**
 
-Published as [`@nairaramp/core@0.2.0`](https://www.npmjs.com/package/@nairaramp/core) with git tag [`v0.2.0`](https://github.com/redclay-labs/nairaramp-core/releases/tag/v0.2.0).
+Version: `0.3.0` — see [`CHANGELOG.md`](CHANGELOG.md) and [`docs/API.md`](docs/API.md) for the full API reference.
 
 ---
 
@@ -22,7 +22,7 @@ Published as [`@nairaramp/core@0.2.0`](https://www.npmjs.com/package/@nairaramp/
 ## Table of Contents
 
 - [Overview & Architecture](#overview--architecture)
-- [Release Status (`v0.1.0`)](#release-status-v010)
+- [5-Minute Runnable Testnet Example](#5-minute-runnable-testnet-example)
 - [Supported Stellar Standards (SEPs)](#supported-stellar-standards-seps)
 - [Installation](#installation)
 - [Quickstart: Pay with Naira (Deposit)](#quickstart-pay-with-naira-deposit)
@@ -37,7 +37,8 @@ Published as [`@nairaramp/core@0.2.0`](https://www.npmjs.com/package/@nairaramp/
 - [Mainnet Safety Guard](#mainnet-safety-guard)
 - [Error Handling & Error Codes](#error-handling--error-codes)
 - [Development, Testing & Verification](#development-testing--verification)
-- [Contributing & Seed Issues (Stellar Wave)](#contributing--seed-issues-stellar-wave)
+- [Known Limitations](#known-limitations)
+- [Contributing & Open Issues](#contributing--open-issues)
 - [Ecosystem & Related Repositories](#ecosystem--related-repositories)
 - [License & Security](#license--security)
 
@@ -60,26 +61,35 @@ Published as [`@nairaramp/core@0.2.0`](https://www.npmjs.com/package/@nairaramp/
 5. **Type Safety & Dual ESM/CJS Output**:
    Authored in TypeScript 5.8 with full type declarations (`.d.ts` and `.d.cts`) generated at build time via `tsup`.
 
+### Architecture Diagram
+
+```text
+Your App (Node.js / Browser / Framework)
+   │
+   ▼
+createRamp({ network, anchorId, signer, allowMainnet })
+   ├─► Mainnet Safety Guard (src/guard.ts)     ── enforces allowMainnet + 90-day verifiedAt
+   ├─► Anchor Registry (src/registry/)         ── Zod-validated static entries (sdf-testanchor, ngnc, cowrie)
+   ├─► Pluggable Signer (src/signers/)         ── keypairSigner | freighterSigner | walletsKitSigner | custom
+   ├─► SEP Orchestrator (src/ramp.ts, sep6.ts, kyc.ts, quotes.ts)
+   │      └── delegates SEP-1/6/10/12/24/38 to @stellar/typescript-wallet-sdk
+   │      └── builds/submits withdrawal payments via @stellar/stellar-sdk (Horizon)
+   └─► Transaction Watcher (src/watcher.ts)    ── sequential polling, exponential backoff, ±15% jitter
+```
+
 ---
 
-## Release Status (`v0.1.0`)
+## 5-Minute Runnable Testnet Example
 
-`@nairaramp/core` is officially published and live on the public npm registry:
+You can run a complete live Stellar Testnet flow (Friendbot funding, `SRT` trustline, SEP-10 auth, SEP-24 `/info`, SEP-38 indicative + firm quotes, and SEP-24 deposit + history) with zero pre-funded keys:
 
-- **Registry Link**: [`https://www.npmjs.com/package/@nairaramp/core`](https://www.npmjs.com/package/@nairaramp/core)
-- **Version**: `0.1.0`
-- **Git Release Tag**: [`v0.1.0`](https://github.com/redclay-labs/nairaramp-core/releases/tag/v0.1.0)
-- **Git Commit**: `f46ccb2`
-- **Bundle Distribution**:
-  - `dist/index.js` (ESM module, 29.6 KB)
-  - `dist/index.cjs` (CommonJS module, 32.4 KB)
-  - `dist/index.d.ts` & `dist/index.d.cts` (TypeScript type definitions, 5.5 KB)
-
-Verify live installation:
 ```bash
-npm view @nairaramp/core version
-# 0.1.0
+pnpm install
+pnpm build
+node examples/testnet-quickstart.mjs
 ```
+
+See [`examples/README.md`](examples/README.md) for the step-by-step breakdown and expected output.
 
 ---
 
@@ -88,7 +98,7 @@ npm view @nairaramp/core version
 | Standard | Name | Implementation Details |
 | :--- | :--- | :--- |
 | **SEP-1** | Stellar Info TOML | Automatic discovery of anchor endpoints, accounts, and supported currencies. |
-| **SEP-10** | Web Authentication | Multi-party challenge transaction signing, server signature verification, JWT token issuance, and in-memory caching with 5-minute pre-expiration proactive refresh. |
+| **SEP-10** | Web Authentication | Multi-party challenge transaction signing, server signature verification, JWT token issuance, concurrent call deduplication, and in-memory caching with 60-second pre-expiration proactive refresh. |
 | **SEP-24** | Hosted Deposit | Upfront asset validation against anchor registry, interactive deposit URL retrieval, history (`getTransactions`), and `/info` (`getAnchorInfo`). |
 | **SEP-24** | Hosted Withdrawal | Interactive withdrawal initiation, state tracking, and payment fulfillment (`completeWithdrawal`). |
 | **SEP-38** | Anchor Quotes | Indicative rate queries (`getPrice`) and binding firm quotes (`requestQuote`, `getQuote`), rigorous pair validation, `QUOTE_EXPIRED` mapping, and string-safe normalization. |
@@ -307,7 +317,7 @@ const customSigner: Signer = {
   async getPublicKey(): Promise<string> {
     return "G...";
   },
-  async signTransaction(xdr: string, options?: { networkPassphrase?: string }): Promise<string> {
+  async signTransaction(xdr: string, networkPassphrase: string): Promise<string> {
     // Custom signing logic (e.g. Ledger, AWS KMS, Fireblocks)
     return signedXdr;
   },
@@ -466,41 +476,33 @@ pnpm lint
 # 4. Run TypeScript type checks
 pnpm typecheck
 
-# 5. Run complete Vitest unit test suite (110 tests across 10 suites)
+# 5. Run complete Vitest unit & fuzz test suite
 pnpm test
 
 # 6. Run live Stellar Testnet integration tests (requires network)
 pnpm test:integration
 
 # 7. Generate test coverage report
-pnpm exec vitest run --coverage
+pnpm test:coverage
 ```
 
 ---
 
-## Contributing & Seed Issues (Stellar Wave)
+## Known Limitations
 
-We actively welcome contributions! This project participates in the **Stellar Wave Program on Drips**.
+- **Classic Stellar Anchors Only (No Soroban Contracts)**: `@nairaramp/core` targets Stellar anchor fiat ramps (SEP-1/6/10/12/24/38) and Horizon classic payments (`completeWithdrawal`). It does not include Soroban smart contract interactions.
+- **Nigerian Mainnet Anchor Coverage**: Two live Nigerian anchors (`ngnc.online` for `NGNC` via SEP-10/SEP-24, and `cowrie.exchange` for `NGNT` via SEP-6/SEP-10/SEP-12) are verified and registered. Other candidates audited in [`docs/anchors-nigeria.md`](docs/anchors-nigeria.md) (Busha, Yellow Card, Paychant, Chipper Cash, BlindPay) did not expose verifiable `stellar.toml` SEP endpoints at the time of inspection.
+- **Mainnet Guard & Off-Chain Settlement**: Mainnet usage requires `allowMainnet: true` and an anchor entry verified within 90 days. Real NGN bank transfers and KYC reviews are executed off-chain by the anchor and cannot be automated in CI.
+- **SEP-6 Transaction History & SEP-12 Deletion**: `ramp.getTransaction` / `ramp.getTransactions` currently query SEP-24 endpoints; SEP-6 transaction lookup and SEP-12 `deleteCustomer` are tracked as open contributor issues.
 
-Before submitting a pull request:
+---
+
+## Contributing & Open Issues
+
+We welcome external contributions! Before submitting a pull request:
 1. Review [`CONTRIBUTING.md`](CONTRIBUTING.md) for code style, branch naming, and testing standards.
-2. Ensure `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm build` pass with zero errors.
-
-### Curated Seed Issues for Outside Contributors
-
-Explore our 9 targeted seed issues in [`docs/seed-issues.md`](docs/seed-issues.md):
-
-| Issue | Title | Complexity | Reward Points |
-| :--- | :--- | :--- | :--- |
-| [#01](docs/seed-issues/01.md) | Add unit test coverage for `listAnchors` filtering by country & network | Trivial | 100 pts |
-| [#02](docs/seed-issues/02.md) | Add unit test coverage for browser fallback JWT decoding in `src/ramp.ts` | Trivial | 100 pts |
-| [#03](docs/seed-issues/03.md) | Document integration test flags and Friendbot testnet workflow | Trivial | 100 pts |
-| [#04](docs/seed-issues/04.md) | Promote verified Nigerian mainnet draft anchors to active registry | Medium | 150 pts |
-| [#05](docs/seed-issues/05.md) | Surface detailed Horizon result codes in `completeWithdrawal` failures | Medium | 150 pts |
-| [#06](docs/seed-issues/06.md) | Add SEP-12 KYC status helper `ramp.getKycStatus()` | Medium | 150 pts |
-| [#07](docs/seed-issues/07.md) | Probe alternate subdomains for unverified Nigerian anchor candidates | Medium | 150 pts |
-| [#08](docs/seed-issues/08.md) | Implement SEP-6 non-interactive deposit flow (`ramp.depositSep6`) | High | 200 pts |
-| [#09](docs/seed-issues/09.md) | Implement SEP-38 firm quote request (`ramp.requestQuote`) | High | 200 pts |
+2. Browse open issues on the [GitHub Issues tracker](https://github.com/redclay-labs/nairaramp-core/issues) (filtered by `good first issue` for newcomer-friendly tasks).
+3. Ensure `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm build` pass with zero errors.
 
 ---
 

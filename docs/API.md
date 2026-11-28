@@ -76,14 +76,22 @@ interface Ramp {
   deposit(options: DepositOptions): Promise<{ id: string; url: string }>;
   withdraw(options: WithdrawOptions): Promise<{ id: string; url: string }>;
   getTransaction(id: string): Promise<AnchorTransaction>;
+  getTransactions(options: GetTransactionsOptions): Promise<AnchorTransaction[]>;
+  getAnchorInfo(options?: { shouldRefresh?: boolean; lang?: string }): Promise<AnchorInfo>;
   completeWithdrawal(id: string): Promise<{ hash: string }>;
   watch(id: string, handlers: WatchHandlers, options?: WatchOptions): WatchSubscription;
   getPrice(options: GetPriceOptions): Promise<Quote>;
+  requestQuote(options: RequestQuoteOptions): Promise<FirmQuote>;
+  getQuote(quoteId: string): Promise<FirmQuote>;
+  getKycStatus(options?: KycStatusOptions): Promise<KycStatusResult>;
+  putKyc(options: PutKycOptions): Promise<PutKycResult>;
+  depositSep6(options: Sep6DepositOptions): Promise<Sep6DepositResult>;
+  withdrawSep6(options: Sep6WithdrawOptions): Promise<Sep6WithdrawResult>;
 }
 ```
 
 #### `ramp.authenticate(): Promise<string>`
-Executes SEP-10 authentication against the anchor's web auth server using the configured signer and returns a valid JWT string. Cached in memory until near expiration (5-minute safety buffer).
+Executes SEP-10 authentication against the anchor's web auth server using the configured signer and returns a valid JWT string. Cached in memory until near expiration (60-second safety buffer) with concurrent call deduplication.
 
 **Throws:**
 - `SIGNER_REJECTED` - If user or signer denies challenge signing.
@@ -368,7 +376,7 @@ All signers implement the common `Signer` interface:
 ```typescript
 interface Signer {
   getPublicKey(): Promise<string>;
-  signTransaction(xdr: string, options?: { networkPassphrase?: string }): Promise<string>;
+  signTransaction(xdr: string, networkPassphrase: string): Promise<string>;
 }
 ```
 

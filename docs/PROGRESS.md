@@ -409,3 +409,19 @@
   - `pnpm build`: Built ESM, CJS, and DTS bundles cleanly via `tsup`.
   - `npm pack --dry-run`: Verified package tarball contains strictly `dist/`, `README.md`, `LICENSE`, and `package.json`.
 - **Open issues:** None.
+
+## 2026-11-28 - Stellar Wave Appeal Hardening & v0.3.0 Prep
+
+- **What was built:**
+  - Enforced `NairaRampError` contract in `src/signers/keypair.ts` (invalid secret / invalid XDR), `src/ramp.ts` (`depositSep6`/`withdrawSep6` `signer.getPublicKey()`, `completeWithdrawal` memo & signed XDR parsing), and standardized `isNairaRampError` across `src/quotes.ts`, `src/sep6.ts`, and `src/kyc.ts`.
+  - Fixed live-discovered `@stellar/typescript-wallet-sdk@6.0.0` `CustomerNotFoundError` detection in `src/kyc.ts` and surfaced anchor `data.error` details in `src/sep6.ts`.
+  - Expanded live Stellar Testnet integration tests (`test/integration/sep24.test.ts`, `sep38.test.ts`, new `sep12.test.ts`, new `sep6.test.ts`).
+  - Added 5-minute runnable live testnet example (`examples/testnet-quickstart.mjs`, `examples/README.md`).
+  - Added deterministic property-based / fuzz test suite and regression fixtures (`test/fuzz.test.ts`).
+  - Fixed documentation inaccuracies in `README.md` and `docs/API.md`, added Architecture Diagram and honest Known Limitations section.
+  - Opened 6 well-scoped GitHub issues labeled for newcomers/contributors.
+  - Prepared `v0.3.0` version bump (`package.json`, `src/index.ts`, `test/smoke.test.ts`, `CHANGELOG.md`).
+- **Commands run with results:**
+  - `pnpm test:integration`: 5 passed, 1 interactive skipped against live `testanchor.stellar.org` (22.39s).
+  - `node examples/testnet-quickstart.mjs`: Passed end-to-end against live Stellar Testnet.
+- **Open issues:** Publish `@nairaramp/core@0.3.0` to npm after committing and tagging `v0.3.0`.

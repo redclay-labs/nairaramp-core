@@ -30,3 +30,5 @@
 | 2026-11-16 | Unsupported SEP / KYC / SEP-6 error mapping | Mapped unsupported SEP-12/SEP-6 to `ANCHOR_UNREACHABLE`, missing customer or missing KYC fields to `KYC_REQUIRED`, and expired SEP-38 firm quotes to `QUOTE_EXPIRED` within existing `NairaRampErrorCode` enum |
 | 2026-11-16 | SEP-38 `Sep38PostQuoteParams` single-amount forwarding | `@stellar/typescript-wallet-sdk` types both `sell_amount` and `buy_amount` as required on `Sep38PostQuoteParams`, whereas SEP-38 requires only one; `requestFirmQuote` forwards whichever amount is provided |
 | 2026-11-16 | ESLint `coverage/**` ignore + CI coverage | Added `coverage/**` to `eslint.config.js` ignores so local/CI coverage runs keep `pnpm lint` warning-free |
+| 2026-11-28 | Deterministic Mulberry32 PRNG for fuzz tests | Adds reproducible property/fuzz coverage in `test/fuzz.test.ts` with zero new dependencies |
+| 2026-11-28 | SEP-12 `CustomerNotFoundError` constructor/message check | `@stellar/typescript-wallet-sdk@6.0.0` `CustomerNotFoundError` keeps `err.name === "Error"`, discovered via live testnet integration testing |
