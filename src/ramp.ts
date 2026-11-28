@@ -61,6 +61,12 @@ import {
   type Sep6WithdrawResult,
 } from "./sep6.js";
 import { assertNetworkAllowed } from "./guard.js";
+import {
+  fetchSorobanBalance,
+  resolveAssetContractId,
+  type SorobanBalanceOptions,
+  type SorobanBalanceResult,
+} from "./soroban.js";
 
 type SdkAnchorTx = Types.DepositTransaction & Types.WithdrawTransaction;
 
@@ -104,6 +110,7 @@ export interface CreateRampOptions {
   signer: Signer;
   clientDomain?: string;
   horizonUrl?: string;
+  sorobanRpcUrl?: string;
   allowMainnet?: boolean;
   now?: () => Date;
 }
@@ -141,6 +148,11 @@ export interface Ramp {
   getSep6Transactions(
     options: GetSep6TransactionsOptions
   ): Promise<Sep6Transaction[]>;
+  getAssetContractId(assetCode: string): string;
+  getSorobanBalance(
+    assetCode: string,
+    options?: SorobanBalanceOptions
+  ): Promise<SorobanBalanceResult>;
 }
 
 export type {
@@ -171,6 +183,10 @@ export type {
   Sep6WithdrawOptions,
   Sep6WithdrawResult,
 } from "./sep6.js";
+export type {
+  SorobanBalanceOptions,
+  SorobanBalanceResult,
+} from "./soroban.js";
 
 function resolvePaymentAsset(
   tx: AnchorTransaction,
@@ -336,6 +352,7 @@ export function createRamp({
   signer,
   clientDomain,
   horizonUrl,
+  sorobanRpcUrl,
   allowMainnet,
   now,
 }: CreateRampOptions): Ramp {
@@ -1031,6 +1048,33 @@ export function createRamp({
           const rawToken = await ramp.authenticate();
           return Types.AuthToken.from(rawToken);
         },
+      });
+    },
+
+    getAssetContractId(assetCode: string): string {
+      return resolveAssetContractId(assetCode, anchorEntry, network);
+    },
+
+    async getSorobanBalance(
+      assetCode: string,
+      options: SorobanBalanceOptions = {}
+    ): Promise<SorobanBalanceResult> {
+      let account = options.account;
+      if (account === undefined) {
+        try {
+          account = await signer.getPublicKey();
+        } catch (err) {
+          throw new NairaRampError(
+            "SIGNER_REJECTED",
+            "Signer failed to provide public key",
+            { cause: err }
+          );
+        }
+      }
+      return fetchSorobanBalance(assetCode, account, options, {
+        anchor: anchorEntry,
+        network,
+        defaultSorobanRpcUrl: sorobanRpcUrl,
       });
     },
   };

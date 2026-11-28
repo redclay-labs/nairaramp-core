@@ -43,7 +43,10 @@ export {
   type Sep6Transaction,
   type Sep6WithdrawOptions,
   type Sep6WithdrawResult,
+  type SorobanBalanceOptions,
+  type SorobanBalanceResult,
 } from "./ramp.js";
+export { formatStroops, resolveAssetContractId } from "./soroban.js";
 export { type Signer } from "./signers/types.js";
 export { keypairSigner } from "./signers/keypair.js";
 export { freighterSigner } from "./signers/freighter.js";
