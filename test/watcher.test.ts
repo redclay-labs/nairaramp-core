@@ -521,4 +521,51 @@ describe("Transaction watcher", () => {
     expect(mockGetTransaction).toHaveBeenCalledTimes(1);
     subCustom.stop();
   });
+
+  it("supports AbortSignal pre-aborted and mid-polling cancellation with 0 lingering timers", async () => {
+    const tx: AnchorTransaction = {
+      id: "tx-abort",
+      status: "incomplete" as unknown as AnchorTransaction["status"],
+      amount_in: "10.0",
+      amount_out: "9.5",
+      stellar_transaction_id: undefined,
+      withdraw_anchor_account: undefined,
+      withdraw_memo: undefined,
+      withdraw_memo_type: undefined as unknown as AnchorTransaction["withdraw_memo_type"],
+      message: undefined,
+    };
+    mockGetTransaction.mockResolvedValue(tx);
+
+    // 1. Pre-aborted signal schedules nothing
+    const preAborted = new AbortController();
+    preAborted.abort();
+    const sub1 = watchTransaction(
+      mockRamp,
+      "tx-abort",
+      {},
+      { signal: preAborted.signal }
+    );
+    expect(vi.getTimerCount()).toBe(0);
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(mockGetTransaction).not.toHaveBeenCalled();
+    sub1.stop();
+
+    // 2. Active signal aborts cleanly after first poll
+    const controller = new AbortController();
+    watchTransaction(
+      mockRamp,
+      "tx-abort",
+      {},
+      { signal: controller.signal, jitterRatio: 0 }
+    );
+    expect(vi.getTimerCount()).toBe(1);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(mockGetTransaction).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(1);
+
+    controller.abort();
+    expect(vi.getTimerCount()).toBe(0);
+    await vi.advanceTimersByTimeAsync(30000);
+    expect(mockGetTransaction).toHaveBeenCalledTimes(1);
+  });
 });

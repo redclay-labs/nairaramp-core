@@ -60,6 +60,8 @@ export interface WatchOptions {
   jitterRatio?: number;
   /** Optional PRNG returning [0, 1) for deterministic testing (default: Math.random). */
   random?: () => number;
+  /** Optional AbortSignal to stop polling automatically when aborted. */
+  signal?: AbortSignal;
 }
 
 function applyJitter(
@@ -85,6 +87,15 @@ export function watchTransaction(
   const maxDelayMs = options?.maxDelayMs ?? 30000;
   const jitterRatio = options?.jitterRatio ?? 0.15;
   const random = options?.random ?? Math.random;
+  const signal = options?.signal;
+
+  if (signal?.aborted) {
+    return {
+      stop(): void {
+        // Already aborted before start
+      },
+    };
+  }
 
   let stopped = false;
   let timerId: ReturnType<typeof setTimeout> | null = null;
@@ -93,7 +104,29 @@ export function watchTransaction(
   let consecutiveFailures = 0;
   let lastStatus: string | null = null;
 
+  function cleanup(): void {
+    stopped = true;
+    if (timerId !== null) {
+      clearTimeout(timerId);
+      timerId = null;
+    }
+    if (signal) {
+      signal.removeEventListener("abort", onAbort);
+    }
+  }
+
+  function onAbort(): void {
+    cleanup();
+  }
+
+  if (signal) {
+    signal.addEventListener("abort", onAbort, { once: true });
+  }
+
   function scheduleNext(): void {
+    if (stopped) {
+      return;
+    }
     const nextDelay = applyJitter(currentDelay, jitterRatio, random);
     timerId = setTimeout(() => {
       void poll();
@@ -129,13 +162,13 @@ export function watchTransaction(
       }
 
       if (tx.status === "completed") {
-        stopped = true;
+        cleanup();
         handlers.onComplete?.(tx);
         return;
       }
 
       if (isTerminalStatus(tx.status)) {
-        stopped = true;
+        cleanup();
         const msg =
           tx.message ||
           `Transaction ${id} ended with terminal status: ${tx.status}`;
@@ -152,7 +185,7 @@ export function watchTransaction(
 
       consecutiveFailures++;
       if (consecutiveFailures >= 5) {
-        stopped = true;
+        cleanup();
         const detail = err instanceof Error ? err.message : String(err);
         handlers.onError?.(
           new NairaRampError(
@@ -176,11 +209,7 @@ export function watchTransaction(
 
   return {
     stop(): void {
-      stopped = true;
-      if (timerId !== null) {
-        clearTimeout(timerId);
-        timerId = null;
-      }
+      cleanup();
     },
   };
 }
