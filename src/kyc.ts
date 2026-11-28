@@ -1,6 +1,6 @@
 import type { Anchor, Types } from "@stellar/typescript-wallet-sdk";
 import type { AnchorEntry } from "./registry/schema.js";
-import { NairaRampError } from "./errors.js";
+import { isNairaRampError, NairaRampError } from "./errors.js";
 
 export type KycStatus =
   | "ACCEPTED"
@@ -67,12 +67,20 @@ function getHttpStatus(err: unknown): number | undefined {
 
 function isCustomerNotFoundError(err: unknown): boolean {
   if (getHttpStatus(err) === 404) return true;
-  if (err instanceof Error && err.name === "CustomerNotFoundError") return true;
+  if (err instanceof Error) {
+    if (
+      err.name === "CustomerNotFoundError" ||
+      err.constructor?.name === "CustomerNotFoundError" ||
+      err.message.toLowerCase().includes("customer not found")
+    ) {
+      return true;
+    }
+  }
   return false;
 }
 
 function mapKycError(err: unknown, context: string): NairaRampError {
-  if (err instanceof NairaRampError) return err;
+  if (isNairaRampError(err)) return err;
 
   const status = getHttpStatus(err);
   if (status === 401 || status === 403) {

@@ -1,5 +1,5 @@
 import type { Types } from "@stellar/typescript-wallet-sdk";
-import { NairaRampError } from "./errors.js";
+import { isNairaRampError, NairaRampError } from "./errors.js";
 import type { AnchorEntry } from "./registry/index.js";
 
 export interface Quote {
@@ -106,7 +106,7 @@ async function authenticateForQuote(
   try {
     return await ctx.authenticate();
   } catch (err) {
-    if (err instanceof NairaRampError) {
+    if (isNairaRampError(err)) {
       throw err;
     }
     const errMsg = err instanceof Error ? err.message : String(err);
@@ -131,7 +131,7 @@ function mapQuoteError(
   ctx: QuoteClientContext,
   subject: string
 ): never {
-  if (err instanceof NairaRampError) {
+  if (isNairaRampError(err)) {
     throw err;
   }
 

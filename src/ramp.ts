@@ -637,21 +637,32 @@ export function createRamp({
       let memo: Memo = Memo.none();
       if (tx.withdraw_memo && tx.withdraw_memo_type) {
         const memoType = String(tx.withdraw_memo_type).toLowerCase();
-        if (memoType === "text") {
-          memo = Memo.text(tx.withdraw_memo);
-        } else if (memoType === "id") {
-          memo = Memo.id(tx.withdraw_memo);
-        } else if (memoType === "hash") {
-          const buffer = Buffer.from(tx.withdraw_memo, "base64");
-          if (buffer.length !== 32) {
-            throw new NairaRampError(
-              "TRANSACTION_FAILED",
-              `Invalid hash memo length: expected 32 bytes, got ${buffer.length}`
-            );
+        try {
+          if (memoType === "text") {
+            memo = Memo.text(tx.withdraw_memo);
+          } else if (memoType === "id") {
+            memo = Memo.id(tx.withdraw_memo);
+          } else if (memoType === "hash") {
+            const buffer = Buffer.from(tx.withdraw_memo, "base64");
+            if (buffer.length !== 32) {
+              throw new NairaRampError(
+                "TRANSACTION_FAILED",
+                `Invalid hash memo length: expected 32 bytes, got ${buffer.length}`
+              );
+            }
+            memo = Memo.hash(buffer);
+          } else {
+            memo = new Memo(tx.withdraw_memo_type as MemoType, tx.withdraw_memo);
           }
-          memo = Memo.hash(buffer);
-        } else {
-          memo = new Memo(tx.withdraw_memo_type as MemoType, tx.withdraw_memo);
+        } catch (err) {
+          if (isNairaRampError(err)) {
+            throw err;
+          }
+          throw new NairaRampError(
+            "TRANSACTION_FAILED",
+            `Invalid withdrawal memo (${tx.withdraw_memo_type}): ${err instanceof Error ? err.message : String(err)}`,
+            { cause: err }
+          );
         }
       }
 
@@ -727,10 +738,19 @@ export function createRamp({
         );
       }
 
-      const signedTx = TransactionBuilder.fromXDR(
-        signedXdr,
-        networkPassphrase
-      ) as Transaction;
+      let signedTx: Transaction;
+      try {
+        signedTx = TransactionBuilder.fromXDR(
+          signedXdr,
+          networkPassphrase
+        ) as Transaction;
+      } catch (err) {
+        throw new NairaRampError(
+          "SIGNER_REJECTED",
+          "Signer returned invalid signed transaction XDR",
+          { cause: err }
+        );
+      }
 
       try {
         const res = await server.submitTransaction(signedTx);
@@ -835,7 +855,20 @@ export function createRamp({
     },
 
     async depositSep6(options: Sep6DepositOptions): Promise<Sep6DepositResult> {
-      const account = options.account ?? (await signer.getPublicKey());
+      let account: string;
+      if (options.account !== undefined) {
+        account = options.account;
+      } else {
+        try {
+          account = await signer.getPublicKey();
+        } catch (err) {
+          throw new NairaRampError(
+            "SIGNER_REJECTED",
+            "Signer failed to provide public key",
+            { cause: err }
+          );
+        }
+      }
       return performSep6Deposit(options, {
         anchor: anchorEntry,
         anchorClient,
@@ -850,7 +883,20 @@ export function createRamp({
     async withdrawSep6(
       options: Sep6WithdrawOptions
     ): Promise<Sep6WithdrawResult> {
-      const account = options.account ?? (await signer.getPublicKey());
+      let account: string;
+      if (options.account !== undefined) {
+        account = options.account;
+      } else {
+        try {
+          account = await signer.getPublicKey();
+        } catch (err) {
+          throw new NairaRampError(
+            "SIGNER_REJECTED",
+            "Signer failed to provide public key",
+            { cause: err }
+          );
+        }
+      }
       return performSep6Withdraw(options, {
         anchor: anchorEntry,
         anchorClient,

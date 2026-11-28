@@ -1,6 +1,6 @@
 import type { Anchor, Types } from "@stellar/typescript-wallet-sdk";
 import type { AnchorEntry } from "./registry/schema.js";
-import { NairaRampError } from "./errors.js";
+import { isNairaRampError, NairaRampError } from "./errors.js";
 
 export interface Sep6DepositOptions {
   assetCode: string;
@@ -119,7 +119,7 @@ function isPendingResponse(
 }
 
 function mapSep6Error(err: unknown, context: string): NairaRampError {
-  if (err instanceof NairaRampError) return err;
+  if (isNairaRampError(err)) return err;
 
   const data = getResponseData(err);
   const typeStr = typeof data?.type === "string" ? data.type : "";
@@ -148,7 +148,13 @@ function mapSep6Error(err: unknown, context: string): NairaRampError {
     );
   }
 
-  return new NairaRampError("ANCHOR_UNREACHABLE", `${context}: ${message}`, {
+  const anchorError =
+    typeof data?.error === "string" && data.error.trim().length > 0
+      ? data.error.trim()
+      : "";
+  const detailMessage = anchorError ? `${message}: ${anchorError}` : message;
+
+  return new NairaRampError("ANCHOR_UNREACHABLE", `${context}: ${detailMessage}`, {
     cause: err,
   });
 }
