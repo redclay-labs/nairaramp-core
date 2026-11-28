@@ -23,6 +23,10 @@ describe.skipIf(process.env.RUN_INTEGRATION !== "1")(
           signer: keypairSigner(secret),
         });
 
+        const info = await ramp.getAnchorInfo();
+        expect(info.deposit?.SRT?.enabled).toBe(true);
+        expect(info.withdraw?.SRT?.enabled).toBe(true);
+
         const depositRes = await ramp.deposit({
           assetCode: "SRT",
           amount: "10",
@@ -35,6 +39,14 @@ describe.skipIf(process.env.RUN_INTEGRATION !== "1")(
         const tx = await ramp.getTransaction(depositRes.id);
         expect(tx.id).toBe(depositRes.id);
         expect(tx.status).toBe("incomplete");
+
+        const history = await ramp.getTransactions({
+          assetCode: "SRT",
+          kind: "deposit",
+          limit: 10,
+        });
+        expect(Array.isArray(history)).toBe(true);
+        expect(history.some((item) => item.id === depositRes.id)).toBe(true);
       },
       60000
     );

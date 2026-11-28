@@ -59,6 +59,25 @@ describe.skipIf(!shouldRun)("SEP-38 integration test", () => {
 
     expect(Number(quote.price)).toBeGreaterThan(0);
     expect(Number(quote.buyAmount)).toBeGreaterThan(0);
+
+    // 5. Request a binding firm quote and fetch it back by ID
+    const firmQuote = await ramp.requestQuote({
+      sellAsset,
+      buyAsset,
+      sellAmount: "5",
+      context: "sep6",
+    });
+
+    expect(typeof firmQuote.id).toBe("string");
+    expect(firmQuote.id.length).toBeGreaterThan(0);
+    expect(Date.parse(firmQuote.expiresAt)).toBeGreaterThan(Date.now());
+    expect(Number(firmQuote.price)).toBeGreaterThan(0);
+    expect(Number(firmQuote.totalPrice)).toBeGreaterThan(0);
+
+    const fetched = await ramp.getQuote(firmQuote.id);
+    expect(fetched.id).toBe(firmQuote.id);
+    expect(fetched.sellAsset).toBe(firmQuote.sellAsset);
+    expect(fetched.buyAsset).toBe(firmQuote.buyAsset);
   });
 });
 
