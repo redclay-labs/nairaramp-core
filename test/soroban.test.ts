@@ -5,13 +5,17 @@ import {
   formatStroops,
   isNairaRampError,
   keypairSigner,
+  parseStroops,
   resolveAssetContractId,
   type Signer,
 } from "../src/index.js";
-import { fetchSorobanBalance } from "../src/soroban.js";
+import { fetchSorobanBalance, transferSorobanAsset } from "../src/soroban.js";
 
 const mockGetAccount = vi.fn();
 const mockSimulateTransaction = vi.fn();
+const mockPrepareTransaction = vi.fn();
+const mockSendTransaction = vi.fn();
+const mockGetTransaction = vi.fn();
 
 vi.mock("@stellar/stellar-sdk", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@stellar/stellar-sdk")>();
@@ -23,6 +27,9 @@ vi.mock("@stellar/stellar-sdk", async (importOriginal) => {
         return {
           getAccount: mockGetAccount,
           simulateTransaction: mockSimulateTransaction,
+          prepareTransaction: mockPrepareTransaction,
+          sendTransaction: mockSendTransaction,
+          getTransaction: mockGetTransaction,
         };
       }),
       Api: {
@@ -175,6 +182,107 @@ describe("Soroban SAC interop (src/soroban.ts)", () => {
 
       await expect(ramp.getSorobanBalance("SRT")).rejects.toSatisfy(
         (e: unknown) => isNairaRampError(e) && e.code === "SIGNER_REJECTED"
+      );
+    });
+  });
+
+  describe("parseStroops", () => {
+    it("parses valid positive decimal amounts into bigint stroops", () => {
+      expect(parseStroops("1")).toBe(10_000_000n);
+      expect(parseStroops("0.0000001")).toBe(1n);
+      expect(parseStroops("25.5")).toBe(255_000_000n);
+      expect(parseStroops(" 100.1234567 ")).toBe(1_001_234_567n);
+    });
+
+    it("rejects zero, negative, non-numeric, and >7-decimal amounts", () => {
+      for (const bad of ["0", "0.0000000", "-5", "abc", "", "1.12345678"]) {
+        expect(() => parseStroops(bad)).toThrow();
+        try {
+          parseStroops(bad);
+        } catch (err) {
+          expect(isNairaRampError(err)).toBe(true);
+          if (isNairaRampError(err)) {
+            expect(err.code).toBe("TRANSACTION_FAILED");
+          }
+        }
+      }
+    });
+  });
+
+  describe("transferSorobanAsset & ramp.transferSoroban", () => {
+    it("prepares, signs, submits, and confirms a Soroban SAC transfer", async () => {
+      const { Account, rpc } = await import("@stellar/stellar-sdk");
+      const kp = Keypair.random();
+      const dest = Keypair.random().publicKey();
+      const signer = keypairSigner(kp.secret());
+
+      mockGetAccount.mockResolvedValueOnce(new Account(kp.publicKey(), "100"));
+      mockPrepareTransaction.mockImplementationOnce(async (tx: unknown) => tx);
+      mockSendTransaction.mockResolvedValueOnce({
+        status: "PENDING",
+        hash: "soroban-tx-hash-123",
+      });
+      mockGetTransaction
+        .mockResolvedValueOnce({ status: rpc.Api.GetTransactionStatus.NOT_FOUND })
+        .mockResolvedValueOnce({ status: rpc.Api.GetTransactionStatus.SUCCESS });
+
+      const res = await transferSorobanAsset(
+        {
+          assetCode: "SRT",
+          destination: dest,
+          amount: "12.5",
+          pollIntervalMs: 1,
+          maxPollAttempts: 5,
+        },
+        signer,
+        { anchor: testAnchor, network: "testnet" }
+      );
+
+      expect(res.status).toBe("SUCCESS");
+      expect(res.hash).toBe("soroban-tx-hash-123");
+      expect(StrKey.isValidContract(res.contractId)).toBe(true);
+    });
+
+    it("rejects invalid destination address upfront with TRANSACTION_FAILED", async () => {
+      const signer = keypairSigner(Keypair.random().secret());
+      await expect(
+        transferSorobanAsset(
+          { assetCode: "SRT", destination: "NOT_A_STELLAR_ADDRESS", amount: "10" },
+          signer,
+          { anchor: testAnchor, network: "testnet" }
+        )
+      ).rejects.toSatisfy(
+        (e: unknown) => isNairaRampError(e) && e.code === "TRANSACTION_FAILED"
+      );
+    });
+
+    it("maps RPC ERROR sendTransaction response to TRANSACTION_FAILED", async () => {
+      const { Account } = await import("@stellar/stellar-sdk");
+      const kp = Keypair.random();
+      const signer = keypairSigner(kp.secret());
+
+      mockGetAccount.mockResolvedValueOnce(new Account(kp.publicKey(), "100"));
+      mockPrepareTransaction.mockImplementationOnce(async (tx: unknown) => tx);
+      mockSendTransaction.mockResolvedValueOnce({
+        status: "ERROR",
+        hash: "bad-hash",
+      });
+
+      const ramp = createRamp({
+        network: "testnet",
+        anchorId: "sdf-testanchor",
+        signer,
+      });
+
+      await expect(
+        ramp.transferSoroban({
+          assetCode: "SRT",
+          destination: Keypair.random().publicKey(),
+          amount: "5",
+          pollIntervalMs: 1,
+        })
+      ).rejects.toSatisfy(
+        (e: unknown) => isNairaRampError(e) && e.code === "TRANSACTION_FAILED"
       );
     });
   });

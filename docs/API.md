@@ -95,6 +95,7 @@ interface Ramp {
   getSep6Transactions(options: GetSep6TransactionsOptions): Promise<Sep6Transaction[]>;
   getAssetContractId(assetCode: string): string;
   getSorobanBalance(assetCode: string, options?: SorobanBalanceOptions): Promise<SorobanBalanceResult>;
+  transferSoroban(options: SorobanTransferOptions): Promise<SorobanTransferResult>;
 }
 ```
 

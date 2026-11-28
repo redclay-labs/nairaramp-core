@@ -64,8 +64,11 @@ import { assertNetworkAllowed } from "./guard.js";
 import {
   fetchSorobanBalance,
   resolveAssetContractId,
+  transferSorobanAsset,
   type SorobanBalanceOptions,
   type SorobanBalanceResult,
+  type SorobanTransferOptions,
+  type SorobanTransferResult,
 } from "./soroban.js";
 
 type SdkAnchorTx = Types.DepositTransaction & Types.WithdrawTransaction;
@@ -153,6 +156,9 @@ export interface Ramp {
     assetCode: string,
     options?: SorobanBalanceOptions
   ): Promise<SorobanBalanceResult>;
+  transferSoroban(
+    options: SorobanTransferOptions
+  ): Promise<SorobanTransferResult>;
 }
 
 export type {
@@ -186,6 +192,8 @@ export type {
 export type {
   SorobanBalanceOptions,
   SorobanBalanceResult,
+  SorobanTransferOptions,
+  SorobanTransferResult,
 } from "./soroban.js";
 
 function resolvePaymentAsset(
@@ -1072,6 +1080,16 @@ export function createRamp({
         }
       }
       return fetchSorobanBalance(assetCode, account, options, {
+        anchor: anchorEntry,
+        network,
+        defaultSorobanRpcUrl: sorobanRpcUrl,
+      });
+    },
+
+    async transferSoroban(
+      options: SorobanTransferOptions
+    ): Promise<SorobanTransferResult> {
+      return transferSorobanAsset(options, signer, {
         anchor: anchorEntry,
         network,
         defaultSorobanRpcUrl: sorobanRpcUrl,
