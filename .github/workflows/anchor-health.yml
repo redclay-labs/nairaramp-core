@@ -1,0 +1,21 @@
+name: Anchor Health Check
+
+on:
+  schedule:
+    - cron: "0 8 * * 1" # Every Monday at 08:00 UTC
+  workflow_dispatch:
+
+jobs:
+  verify-anchors:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Verify registered anchors (TOML, SEPs, 90-day freshness)
+        run: node scripts/verify-anchors.mjs

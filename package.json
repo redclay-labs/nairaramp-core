@@ -29,7 +29,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "test:integration": "cross-env RUN_INTEGRATION=1 vitest run test/integration"
+    "test:integration": "cross-env RUN_INTEGRATION=1 vitest run test/integration",
+    "verify:anchors": "node scripts/verify-anchors.mjs"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.4.0",
